@@ -334,6 +334,7 @@ wget https://sourceforge.net/projects/openfoam/files/v2506/OpenFOAM-v2506.tgz/do
 wget https://sourceforge.net/projects/openfoam/files/v2506/ThirdParty-v2506.tgz/download -O ThirdParty-v2506.tgz && \
 tar -xvf OpenFOAM-v2506.tgz && \
 tar -xvf ThirdParty-v2506.tgz && \
+sed -i 's/-DCMAKE_BUILD_TYPE=Release \\/-DCMAKE_BUILD_TYPE=Release -DNONATIVEOPTIMIZATIONS=ON \\/' $DAFOAM_ROOT_PATH/OpenFOAM/ThirdParty-v2506/makeKAHIP && \
 cd $DAFOAM_ROOT_PATH/OpenFOAM/OpenFOAM-v2506 && \
 wget https://github.com/DAFoam/files/releases/download/v1.0.0/UPstream_OF2506_Patch.C && \
 mv UPstream_OF2506_Patch.C src/Pstream/mpi/UPstream.C && \
@@ -348,6 +349,8 @@ export WM_NCOMPPROCS=4 && \
 </pre>
 
 {% include note.html content="The above command will compile OpenFOAM using 4 CPU cores. If you want to compile OpenFOAM using more cores, change the ``WM_NCOMPPROCS`` parameter before running ``./Allwmake``" %}
+
+{% include note.html content="The ``sed`` command above disables KaHIP's default ``-march=native`` flag. Without it, KaHIP is tied to the instruction set of the build machine (e.g., AVX-512), and ``decomposePar`` with ``method kahip`` will crash with ``Illegal instruction (core dumped)`` on CPUs that lack those instructions." %}
 
 Finally, verify the installation by running:
 
