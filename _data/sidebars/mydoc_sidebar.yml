@@ -216,6 +216,14 @@ entries:
         - title: NACA0012 incompressible
           url: /tutorials-SBO-naca0012.html
           output: web, pdf
+      
+      - title: Density-based DARhoJSTFoam
+        output: web, pdf
+        subfolderitems:
+      
+        - title: Airfoil aero-opt
+          url: /tutorials-rhojst-airfoil-opt.html
+          output: web, pdf
 
 
   - title: User Guide
