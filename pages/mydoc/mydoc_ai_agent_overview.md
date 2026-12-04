@@ -59,6 +59,6 @@ The framework records workflow and runtime context in the working directory. Thi
 
 ### Reference
 
-Ping He, Lean Fang, Jiawei Chen, Seth Zoppelt, and Christian Psenica. "Trustworthy Agentic AI for High-fidelity Multidisciplinary Design Optimization of Aircraft.", paper in preparation. 2026.
+Ping He, Lean Fang, Jiawei Chen, Seth Zoppelt, and Christian Psenica. "Trustworthy Agentic AI for High-fidelity Multidisciplinary Design Optimization of Aircraft.", [SSRN Preprint](http://dx.doi.org/10.2139/ssrn.7745818). 2026. 
 
 {% include links.html %}
