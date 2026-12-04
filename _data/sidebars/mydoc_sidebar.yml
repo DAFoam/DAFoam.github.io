@@ -220,7 +220,11 @@ entries:
       - title: Density-based DARhoJSTFoam
         output: web, pdf
         subfolderitems:
-      
+
+        - title: Overview
+          url: /tutorials-rhojst-overview.html
+          output: web, pdf
+
         - title: Airfoil aerodynamic opt.
           url: /tutorials-rhojst-airfoil-opt.html
           output: web, pdf
