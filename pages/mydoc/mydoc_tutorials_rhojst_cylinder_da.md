@@ -21,11 +21,9 @@ Mesh cells: ~10,000
 Solver: DARhoJSTFoam
 </pre>
 
-The case has three steps:
+The case has two steps.
 
-- "preProcessing.sh" generates the mesh with snappyHexMesh.
-
-- "runUnsteady.sh" runs the URANS reference with DARhoJSTFoam's unsteady mode (dual time stepping, BDF2, time step 5e-4 s). The flow develops for 0.4 s, then runs 1.0 s more, and "writeRefData.py" averages the developed shedding into the reference fields (0/UData and 0/pData) and the mean CD (refData.json).
+- "preProcessing.sh" generates the mesh with snappyHexMesh and calls "runUnsteady.sh" to generate the URANS reference using dual time stepping with BDF2 and a time step of 5e-4 s. The flow develops for 0.4 s, then runs for another 1.0 s. "writeRefData.py" averages the second half of that run to produce the reference fields (0/UData and 0/pData) and mean CD (refData.json).
 
 - "runScript.py" runs the steady data assimilation. ANK alone converges the steady primal. We set "secondOrdSwitchTol": 1e-2 so that ANK switches to the full Jacobian near convergence.
 
@@ -33,7 +31,6 @@ To run this case, first download [tutorials](https://github.com/DAFoam/tutorials
 
 <pre>
 ./preProcessing.sh
-./runUnsteady.sh
 mpirun -np 8 python runScript.py 2>&1 | tee log_opt.txt
 </pre>
 
