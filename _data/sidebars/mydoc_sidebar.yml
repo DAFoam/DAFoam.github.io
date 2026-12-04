@@ -221,7 +221,7 @@ entries:
         output: web, pdf
         subfolderitems:
       
-        - title: Airfoil aero-opt
+        - title: Airfoil aerodynamic opt.
           url: /tutorials-rhojst-airfoil-opt.html
           output: web, pdf
 
