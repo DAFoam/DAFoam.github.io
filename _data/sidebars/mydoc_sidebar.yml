@@ -237,6 +237,10 @@ entries:
           url: /tutorials-rhojst-wing-opt.html
           output: web, pdf
 
+        - title: Rotor37 aerodynamic opt.
+          url: /tutorials-rhojst-turbo-opt.html
+          output: web, pdf
+
         - title: Cylinder data assimilation
           url: /tutorials-rhojst-cylinder-da.html
           output: web, pdf
