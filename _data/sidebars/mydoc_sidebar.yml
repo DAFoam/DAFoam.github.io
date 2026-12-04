@@ -229,6 +229,18 @@ entries:
           url: /tutorials-rhojst-airfoil-opt.html
           output: web, pdf
 
+        - title: Airfoil field inversion
+          url: /tutorials-rhojst-airfoil-fi.html
+          output: web, pdf
+
+        - title: Wing aerodynamic opt.
+          url: /tutorials-rhojst-wing-opt.html
+          output: web, pdf
+
+        - title: Cylinder data assimilation
+          url: /tutorials-rhojst-cylinder-da.html
+          output: web, pdf
+
 
   - title: User Guide
     output: web, pdf
