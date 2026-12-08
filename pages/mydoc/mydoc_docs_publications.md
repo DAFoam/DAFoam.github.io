@@ -9,9 +9,11 @@ folder: mydoc
 
 <!-- T.G. Iriolya, E. Mammadli, S. Eyi. Axisymmetric Flow Analysis and Geometry Optimization of Launch Pads via Discrete Adjoint Method. AIAA SciTech. -->
 
-The following publications explicitly state that DAFoam was used in their studies. If we have missed your work, please feel free to edit this page and submit a pull request. arXiv:2612.11151, 2026.
+The following publications explicitly state that DAFoam was used in their studies. If we have missed your work, please feel free to edit this page and submit a pull request. 
 
-<106> Peter Bachman, Ashwin Renganathan. Multiobjective Aerodynamic DesignOptimization Across Operating Conditions with Decoupled Evaluations. arXiv:2609.24162, 2026.
+<107> K. Jigjid, N.A.K. Doan, R. P. Dwight. Kolmogorov-Arnold networks for RANS turbulence modeling: A posteriori training for closed-form corrections. arXiv:2612.10832, 2026.
+
+<106> P. Bachman, A. Renganathan. Multiobjective Aerodynamic DesignOptimization Across Operating Conditions with Decoupled Evaluations. arXiv:2612.11151, 2026.
 
 <105> Y. Luo, H. Li, G. Xie, L. Meng, Y. Luo, Z. Zhou. Adjoint-Based Hierarchical Inverse Design of a Short Film-Cooling Hole: Cooling Performance–Flow–Geometry. Energy, 2026
 
