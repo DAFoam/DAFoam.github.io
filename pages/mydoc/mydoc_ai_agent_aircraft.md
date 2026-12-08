@@ -31,7 +31,9 @@ The aircraft agent supports these skills:
 - `custom_vsp3` (int, default: 0): set to 1 to mesh a user-supplied `aircraft.vsp3` in the working directory; leave it 0 to use the packaged default aircraft.
 - `n_cpu_cores` (int, default: 2): number of CPU cores (MPI ranks) used for the parallel snappyHexMesh passes. Must be at least 2.
 - `surface_level` (int, default: 6): surface mesh refinement level that controls mesh size: level 5 gives about 0.25M cells, and each additional level increases the cell count by about 2.5x.
-- `n_boundary_layers` (int, default: 5): number of prism layers used during the layered snappyHexMesh pass.
+- `y_plus` (float, default: 100.0): target first-cell y+ on the aircraft walls. The skill estimates the number of prism layers from it.
+- `mach_number` (float, default: 0.3): freestream Mach number, used to estimate the prism layers from `y_plus` and inherited by aircraft CFD and optimization cases.
+- `reynolds_number` (float, default: 1e6): freestream Reynolds number when altitude is null; altitude overrides it using the aircraft reference length. Inherited by aircraft CFD and optimization cases.
 - `altitude` (float, default: None): optional standard-atmosphere altitude in meters (0 to 20000), inherited by aircraft CFD and optimization cases.
 - `local_refine_box` (list[list[float]], default: None): optional two-corner local refinement box `[[x0, y0, z0], [x1, y1, z1]]`. Leave unset for no local refinement.
 
@@ -53,8 +55,8 @@ Aircraft geometry inputs are not fixed. Before meshing, the agent writes `vsp_de
 - `angle_of_attack` (float, default: 2.0): freestream angle of attack (AoA) in degrees.
 - `fixed_lift_trim` (int, default: 0): set to 1 to vary angle of attack and the Tail pitch angle until the prescribed `lift_constraint` and zero pitching moment are reached; leave at 0 for a fixed-AoA simulation.
 - `lift_constraint` (float, default: 0.5): target lift coefficient used when `fixed_lift_trim` is 1.
-- `mach_number` (float, default: 0.3): freestream Mach number.
-- `reynolds_number` (float, default: 1e6): freestream Reynolds number when altitude is null; altitude overrides it using the aircraft reference length.
+- `mach_number` (float, default: inherited from generate-cfd-mesh): freestream Mach number inherited from the mesh.
+- `reynolds_number` (float, default: inherited from generate-cfd-mesh): freestream Reynolds number inherited from the mesh, used when altitude is null; altitude overrides it using the aircraft reference length.
 - `altitude` (float, default: inherited from generate-cfd-mesh): optional standard-atmosphere altitude in meters inherited from the mesh; when set, Reynolds is calculated from Mach and aircraft reference length.
 - `n_cpu_cores` (int, default: 1): number of CPU cores (MPI ranks) to use.
 
@@ -72,8 +74,8 @@ Aircraft geometry inputs are not fixed. Before meshing, the agent writes `vsp_de
 <div class="panel-body">
 
 - `angle_of_attack` (float, default: 2.0): initial freestream angle of attack (AoA) in degrees.
-- `mach_number` (float, default: 0.3): freestream Mach number.
-- `reynolds_number` (float, default: 1e6): freestream Reynolds number when altitude is null; altitude overrides it using the aircraft reference length.
+- `mach_number` (float, default: inherited from generate-cfd-mesh): freestream Mach number inherited from the mesh.
+- `reynolds_number` (float, default: inherited from generate-cfd-mesh): freestream Reynolds number inherited from the mesh, used when altitude is null; altitude overrides it using the aircraft reference length.
 - `altitude` (float, default: inherited from generate-cfd-mesh): optional standard-atmosphere altitude in meters inherited from the mesh; when set, Reynolds is calculated from Mach and aircraft reference length.
 - `optimizer` (str, default: "Uno"): optimization algorithm to use. Options are Uno (default), SLSQP, SNOPT, and EGO. The number of CST coefficients per airfoil surface is set by the advanced parameter `profile_fit_coeff_count` (default 6).
 - `lift_constraint` (list[float], default: [0.5]): target lift coefficient lower bound for each optimization point. Supply more than one entry for multipoint optimization; its length must equal `multipoint_weight`.
