@@ -11,6 +11,8 @@ folder: mydoc
 
 The following publications explicitly state that DAFoam was used in their studies. If we have missed your work, please feel free to edit this page and submit a pull request. 
 
+<108> M. Ruh, J. Hwang. Surface Mesh Deformation for Large-Scale Multidisciplinary Design Optimization of Aircraft Concepts. arXiv.2612.11967, 2026.
+
 <107> K. Jigjid, N.A.K. Doan, R. P. Dwight. Kolmogorov-Arnold networks for RANS turbulence modeling: A posteriori training for closed-form corrections. arXiv:2612.10832, 2026.
 
 <106> P. Bachman, A. Renganathan. Multiobjective Aerodynamic DesignOptimization Across Operating Conditions with Decoupled Evaluations. arXiv:2612.11151, 2026.
