@@ -134,6 +134,36 @@ cd $PETSC_DIR/src/binding/petsc4py && \
 pip install . --no-build-isolation
 </pre>
 
+## **Slepc**
+
+First, append relevant environmental variables by running:
+
+<pre>
+echo '# SLEPc' >> $DAFOAM_ROOT_PATH/loadDAFoam.sh && \
+echo 'export SLEPC_DIR=$DAFOAM_ROOT_PATH/packages/slepc-3.21.2' >> $DAFOAM_ROOT_PATH/loadDAFoam.sh && \
+echo 'export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$SLEPC_DIR/$PETSC_ARCH/lib' >> $DAFOAM_ROOT_PATH/loadDAFoam.sh && \
+. $DAFOAM_ROOT_PATH/loadDAFoam.sh
+</pre>
+
+Then, configure and compile:
+
+<pre>
+cd $DAFOAM_ROOT_PATH/packages && \
+wget https://gitlab.com/slepc/slepc/-/archive/v3.21.2/slepc-v3.21.2.tar.gz && \
+tar -xvf slepc-v3.21.2.tar.gz && \
+mv slepc-v3.21.2 slepc-3.21.2 && \
+cd $SLEPC_DIR && \
+./configure && \
+make SLEPC_DIR=$SLEPC_DIR PETSC_DIR=$PETSC_DIR PETSC_ARCH=$PETSC_ARCH all
+</pre>
+
+Finally, install slepc4py:
+
+<pre>
+cd $SLEPC_DIR/src/binding/slepc4py && \
+pip install . --no-build-isolation --no-deps
+</pre>
+
 ## **CGNS**
 
 First, append relevant environmental variables by running:
