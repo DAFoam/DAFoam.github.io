@@ -49,6 +49,10 @@ The adjoint uses DAFoam's reverse-mode AD and the same residuals as the primal. 
 
 For unsteady flows ("unsteady": {"active": True}), DARhoJSTFoam uses dual time stepping with a second-order backward (BDF2) scheme. ANK and NK converge each physical time step in pseudo time. The unsteady adjoint is not supported yet.
 
+**Global stability analysis**
+
+For a converged steady flow, computeEigenvalues can compute the eigenvalues and eigenvectors of the flow Jacobian, L = -M^-1 dR/dW, where M is the mass matrix (cell volumes), for stability analysis.
+
 **Key options**
 
 All DARhoJSTFoam options are set in the "rhoJST" key of daOptions, so an existing DAFoam case can switch to DARhoJSTFoam with minimal changes: set "solverName" and add the "rhoJST" key. A typical setup is:

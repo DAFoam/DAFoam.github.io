@@ -245,6 +245,10 @@ entries:
           url: /tutorials-rhojst-cylinder-da.html
           output: web, pdf
 
+        - title: Cylinder stability analysis
+          url: /tutorials-rhojst-cylinder-stability.html
+          output: web, pdf
+
 
   - title: User Guide
     output: web, pdf
