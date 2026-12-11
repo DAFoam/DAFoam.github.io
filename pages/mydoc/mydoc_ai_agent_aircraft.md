@@ -36,8 +36,10 @@ The aircraft agent supports these skills:
 - `reynolds_number` (float, default: 1e6): freestream Reynolds number when altitude is null; altitude overrides it using the aircraft reference length. Inherited by aircraft CFD and optimization cases.
 - `altitude` (float, default: None): optional standard-atmosphere altitude in meters (0 to 20000), inherited by aircraft CFD and optimization cases.
 - `local_refine_box` (list[list[float]], default: None): optional two-corner local refinement box `[[x0, y0, z0], [x1, y1, z1]]`. Leave unset for no local refinement.
-
-Aircraft geometry inputs are not fixed. Before meshing, the agent writes `vsp_design_vars.json` with only the geometry changes requested in the prompt, and each selected OpenVSP parameter becomes an extra float input named `Component:Group:Variable` (for example `Wing:XSec_2:Sweep` or `Wing:UpperCoeff_1:Au_0`), with its default read from the baseline `aircraft.vsp3`. For a wing component, the supported changes are airfoil shape (CST coefficients), section twist, span, sweep, dihedral, section tip chord, wing root chord, streamwise position, vertical position, and pitch angle. For a horizontal tail, the supported changes are twist, streamwise position, vertical position, and pitch angle. The packaged aircraft has `Wing` and `Tail` components; for a custom `aircraft.vsp3`, the agent uses its actual component names.
+- `pressure_profile_fractions` (list[float], default: [0.2, 0.5, 0.9]): fractions of the projected Wing semi-span used for pressure-profile plots.
+- `line_level` (int, default: null): snappyHexMesh feature-edge refinement level. If null, the skill uses `surface_level + 1`.
+- `curvature_level` (int, default: null): snappyHexMesh curvature refinement level. If null, the skill uses `surface_level + 2`. Use `-1` to disable curvature refinement.
+- `max_cell_size` (float, default: null): target farfield blockMesh cell size used to size the outer box. If null, the skill uses the mean wing chord.
 
 </div>
 </div>
@@ -59,6 +61,13 @@ Aircraft geometry inputs are not fixed. Before meshing, the agent writes `vsp_de
 - `reynolds_number` (float, default: inherited from generate-cfd-mesh): freestream Reynolds number inherited from the mesh, used when altitude is null; altitude overrides it using the aircraft reference length.
 - `altitude` (float, default: inherited from generate-cfd-mesh): optional standard-atmosphere altitude in meters inherited from the mesh; when set, Reynolds is calculated from Mach and aircraft reference length.
 - `n_cpu_cores` (int, default: 1): number of CPU cores (MPI ranks) to use.
+- `max_flow_iters` (int, default: 10000): maximum number of flow iterations written to the case controlDict endTime/writeInterval settings.
+- `pressure_profile_fractions` (list[float], default: [0.2, 0.5, 0.9]): fractions of the projected Wing semi-span used for pressure-profile plots.
+- `solver_name` (str, default: null): explicit solver override. Supported values are `DASimpleFoam` (incompressible), `DARhoSimpleFoam` (compressible), `DARhoJSTFoam` (steady compressible JST), `DARhoSimpleCFoam` (compressible/transonic), and `DAHisaFoam` (compressible/transonic/supersonic). Leave unset, `null`, or `none` to use the default Mach-based selection.
+- `turbulence_model` (str, default: "SpalartAllmaras"): OpenFOAM RANS turbulence model. Supported values are `SpalartAllmaras` (SA) and `kOmegaSST` (SST).
+- `profile_fit_coeff_count` (int, default: 6): number of coefficients used to fit each airfoil surface. For example, `4` fits 4 coefficients for the upper surface and 4 for the lower surface.
+- `initialize_from` (str, default: null): warm-start source case name. When set, the field staged into 0/ is kept instead of resetting to the uniform freestream.
+- `max_cell_size` (float, default: inherited from generate-cfd-mesh): farfield cell size inherited from the mesh for actuator-disk sizing. A null value uses the mean wing chord.
 
 </div>
 </div>
@@ -77,7 +86,7 @@ Aircraft geometry inputs are not fixed. Before meshing, the agent writes `vsp_de
 - `mach_number` (float, default: inherited from generate-cfd-mesh): freestream Mach number inherited from the mesh.
 - `reynolds_number` (float, default: inherited from generate-cfd-mesh): freestream Reynolds number inherited from the mesh, used when altitude is null; altitude overrides it using the aircraft reference length.
 - `altitude` (float, default: inherited from generate-cfd-mesh): optional standard-atmosphere altitude in meters inherited from the mesh; when set, Reynolds is calculated from Mach and aircraft reference length.
-- `optimizer` (str, default: "Uno"): optimization algorithm to use. Options are Uno (default), SLSQP, SNOPT, and EGO. The number of CST coefficients per airfoil surface is set by the advanced parameter `profile_fit_coeff_count` (default 6).
+- `optimizer` (str, default: "Uno"): optimization algorithm to use. Options are Uno (default), SLSQP, SNOPT, and EGO.
 - `lift_constraint` (list[float], default: [0.5]): target lift coefficient lower bound for each optimization point. Supply more than one entry for multipoint optimization; its length must equal `multipoint_weight`.
 - `multipoint_weight` (list[float], default: [1.0]): objective weight for each optimization point. Provide one entry per `lift_constraint` value; weights must sum to 1.0.
 - `moment_constraint` (int, default: 0): enable the zero pitching-moment equality constraint with 1, trimmed with the Tail pitch angle (select Tail `pitch_angle` in generate-cfd-mesh); use 0 to disable it.
@@ -86,11 +95,22 @@ Aircraft geometry inputs are not fixed. Before meshing, the agent writes `vsp_de
 - `thickness_constraint` (float, default: 0.5): lower bound on airfoil thickness constraint; normalized wrt the baseline thickness (1.0). Set to a negative value to disable it.
 - `camber_curvature_constraint` (int, default: 0): camber-line smoothness constraint that prevents wavy optimized airfoil shapes. 1 to enable, 0 to disable (default).
 - `volume_constraint` (float, default: 1.0): lower bound on the Wing component volume constraint; normalized wrt the baseline volume (1.0). Set to a negative value to disable it.
+- `root_bending_constraint` (float, default: -1.0): upper bound on the normalized root bending moment coefficient, e.g. 0.9 requires a 10 percent reduction. Set to a negative value to disable it.
 - `area_constraint` (float, default: -1.0): upper bound on the Wing component planform area constraint; normalized wrt the baseline area (1.0). Set to a negative value to disable it.
 - `same_profile_constraint` (int, default: 0): set to 1 to keep the airfoil profile (CST coefficients) of every section of each component identical via linear equality constraints; applies only when CST coefficients are selected design variables. Use 0 to disable it.
 - `max_opt_iters` (int, default: 50): maximum number of optimization iterations.
 - `n_ego_doe_pts` (int, default: 20): number of initial design of experiment (DOE) sample points used by the EGO optimizer.
 - `n_cpu_cores` (int, default: 1): number of CPU cores (MPI ranks) to use.
+- `max_flow_iters` (int, default: 10000): maximum number of flow iterations written to the case controlDict endTime/writeInterval settings.
+- `pressure_profile_fractions` (list[float], default: [0.2, 0.5, 0.9]): fractions of the projected Wing semi-span used for pressure-profile plots.
+- `solver_name` (str, default: null): explicit solver override. Supported values are `DASimpleFoam` (incompressible), `DARhoSimpleFoam` (compressible), `DARhoJSTFoam` (steady compressible JST), `DARhoSimpleCFoam` (compressible/transonic), and `DAHisaFoam` (compressible/transonic/supersonic). Leave unset, `null`, or `none` to use the default Mach-based selection.
+- `turbulence_model` (str, default: "SpalartAllmaras"): OpenFOAM RANS turbulence model. Supported values are `SpalartAllmaras` (SA) and `kOmegaSST` (SST).
+- `profile_fit_coeff_count` (int, default: 6): number of coefficients used to fit each airfoil surface. For example, `4` fits 4 coefficients for the upper surface and 4 for the lower surface.
+- `n_multi_start` (int, default: 50): number of multi-start points for the EGO internal EI optimization.
+- `ego_tol` (float, default: 0.001): objective variation tolerance for the EGO optimization.
+- `ego_cstr_tol` (float, default: 0.001): constraint tolerance used by EGO and its lift-trim searches.
+- `dv_bounds` (dict[str, list[float]], default: {"CSTCoeffs": [-0.4, 0.4], "Twist": [-5.0, 5.0], "Sweep": [-10.0, 10.0], "Dihedral": [-5.0, 5.0], "Pitch": [-5.0, 5.0], "AoA": [0.0, 10.0], "Span": [0.5, 1.5], "Chord": [0.5, 1.5], "Wing_Root_Chord": [1.0, 1.0]}): design-variable lower/upper bounds shared by EGO and regular optimization. All keys are required. Span, Chord (section tip chords), and Wing_Root_Chord (root chord of the whole wing) are multipliers of the baseline value, e.g. [0.5, 1.5] is +-50%; Twist, Sweep, Dihedral, and Pitch (tail pitch) are changes in degrees from the baseline value, e.g. [-5, 5] is +-5 degrees; CSTCoeffs and AoA (degrees) are absolute values. Wing_Root_Chord defaults to be fixed with bounds [1.0, 1.0].
+- `max_cell_size` (float, default: inherited from generate-cfd-mesh): farfield cell size inherited from the mesh for actuator-disk sizing. A null value uses the mean wing chord.
 
 </div>
 </div>
@@ -108,11 +128,6 @@ Aircraft geometry inputs are not fixed. Before meshing, the agent writes `vsp_de
 <div class="panel-body">
 
 - `camera_scale` (float, default: 1.0): camera zoom multiplier for the 3D mesh and flow-field plots. Values below 1.0 zoom in, values above 1.0 zoom out; 1.0 is the default framing.
-- `pressure_profile_fractions` (list[float], default: [0.2, 0.5, 0.9]): fractions of the projected Wing semi-span used for pressure-profile plots.
-- `max_cell_size` (float, default: null): target farfield blockMesh cell size used to size the outer box. If null, the skill uses the mean wing chord.
-- `line_level` (int, default: null): snappyHexMesh feature-edge refinement level. If null, the skill uses `surface_level + 1`.
-- `curvature_level` (int, default: null): snappyHexMesh curvature refinement level. If null, the skill uses `surface_level + 2`. Use `-1` to disable curvature refinement.
-- `n_layer_outer_iter` (int, default: 3): number of outer iterations used in `addLayersControls` for snappyHexMesh.
 - `max_nonorthogonality_thresholds` (list[float], default: [70.0, 80.0]): [Pass, Warning] thresholds for maximum non-orthogonality.
 - `max_aspect_ratio_thresholds` (list[float], default: [1000.0, 10000.0]): [Pass, Warning] thresholds for maximum aspect ratio.
 - `max_skewness_thresholds` (list[float], default: [4.0, 6.0]): [Pass, Warning] thresholds for maximum skewness.
@@ -133,16 +148,10 @@ Aircraft geometry inputs are not fixed. Before meshing, the agent writes `vsp_de
 - `camera_scale` (float, default: 1.0): camera zoom multiplier for the 3D mesh and flow-field plots. Values below 1.0 zoom in, values above 1.0 zoom out; 1.0 is the default framing.
 - `cp_plot_bounds` (list[float], default: [-2.0, 2.0]): [Lower, upper] bounds of the Cp axis and colorbar shared by the pressure-profile and Cp flow-field plots.
 - `plot_tail_fraction` (float, default: 1.0): fraction of the CD/CL/CM history to plot from the end. 1.0 plots the full history; 0.2 plots the final 20 percent.
-- `max_flow_iters` (int, default: 10000): maximum number of flow iterations written to the case controlDict endTime/writeInterval settings.
-- `pressure_profile_fractions` (list[float], default: [0.2, 0.5, 0.9]): fractions of the projected Wing semi-span used for pressure-profile plots.
 - `primal_func_slope_tol` (float, default: 1e-6): DAFoam primal function slope tolerance passed to script_run_dafoam.py.
 - `primal_func_std_tol` (float, default: 0.04): DAFoam primal function standard deviation tolerance passed to script_run_dafoam.py.
-- `profile_fit_coeff_count` (int, default: 6): number of coefficients used to fit each airfoil surface. For example, `4` fits 4 coefficients for the upper surface and 4 for the lower surface.
-- `solver_name` (str, default: null): explicit solver override. Supported values are `DASimpleFoam` (incompressible), `DARhoSimpleFoam` (compressible), `DARhoSimpleCFoam` (compressible/transonic), and `DAHisaFoam` (compressible/transonic/supersonic). Leave unset, `null`, or `none` to use the default Mach-based selection.
 - `transonic_mach_boundary` (float, default: 0.4): transonic Mach split used by the default solver selection when `solver_name` is not set.
-- `turbulence_model` (str, default: "SpalartAllmaras"): OpenFOAM RANS turbulence model. Supported values are `SpalartAllmaras` (SA) and `kOmegaSST` (SST).
 - `u_plot_bounds` (list[float], default: [-1.0, 1.0]): [Lower, upper] bounds of the normalized velocity colorbar for the U flow-field plot.
-- `initialize_from` (str, default: null): warm-start source case name. When set, the field staged into 0/ is kept instead of resetting to the uniform freestream.
 - `force_std_thresholds` (list[float], default: [0.0001, 0.05]): [Pass, Warning] thresholds for raw force-coefficient standard deviation.
 - `residual_drop_orders_thresholds` (list[float], default: [6.0, 3.0]): [Pass, Warning] thresholds for minimum residual drop in log10 orders.
 
@@ -161,21 +170,14 @@ Aircraft geometry inputs are not fixed. Before meshing, the agent writes `vsp_de
 
 - `camera_scale` (float, default: 1.0): camera zoom multiplier for the 3D mesh and flow-field plots. Values below 1.0 zoom in, values above 1.0 zoom out; 1.0 is the default framing.
 - `cp_plot_bounds` (list[float], default: [-2.0, 2.0]): [Lower, upper] bounds of the Cp axis and colorbar shared by the pressure-profile and Cp flow-field plots.
-- `max_flow_iters` (int, default: 10000): maximum number of flow iterations written to the case controlDict endTime/writeInterval settings.
-- `pressure_profile_fractions` (list[float], default: [0.2, 0.5, 0.9]): fractions of the projected Wing semi-span used for pressure-profile plots.
 - `primal_func_slope_tol` (float, default: 1e-6): DAFoam primal function slope tolerance passed to script_run_dafoam.py.
 - `primal_func_std_tol` (float, default: 0.04): DAFoam primal function standard deviation tolerance passed to script_run_dafoam.py.
-- `profile_fit_coeff_count` (int, default: 6): number of coefficients used to fit each airfoil surface. For example, `4` fits 4 coefficients for the upper surface and 4 for the lower surface.
-- `solver_name` (str, default: null): explicit solver override. Supported values are `DASimpleFoam` (incompressible), `DARhoSimpleFoam` (compressible), `DARhoSimpleCFoam` (compressible/transonic), and `DAHisaFoam` (compressible/transonic/supersonic). Leave unset, `null`, or `none` to use the default Mach-based selection.
 - `transonic_mach_boundary` (float, default: 0.4): transonic Mach split used by the default solver selection when `solver_name` is not set.
-- `turbulence_model` (str, default: "SpalartAllmaras"): OpenFOAM RANS turbulence model. Supported values are `SpalartAllmaras` (SA) and `kOmegaSST` (SST).
 - `u_plot_bounds` (list[float], default: [-1.0, 1.0]): [Lower, upper] bounds of the normalized velocity colorbar for the U flow-field plot.
-- `n_multi_start` (int, default: 20): number of multi-start points for the EGO internal EI optimization.
 - `ei_tol` (float, default: 0.0001): EGO internal expected improvement (EI) optimization tolerance.
 - `ego_seed` (int, default: 0): random seed used by the EGO optimizer DOE and infill sampling.
-- `ego_tol` (float, default: 0.001): objective variation tolerance for the EGO optimization.
-- `ego_cstr_tol` (float, default: 0.001): constraint tolerance used by EGO and its lift-trim searches.
-- `dv_bounds` (dict[str, list[float]], default: {"CSTCoeffs": [-0.4, 0.4], "Twist": [-10.0, 10.0], "Sweep": [-20.0, 20.0], "Dihedral": [0.0, 10.0], "Pitch": [-10.0, 10.0], "AoA": [0.0, 10.0], "Span": [0.5, 1.5], "Chord": [0.5, 1.5], "Wing_Root_Chord": [1.0, 1.0]}): design-variable lower/upper bounds shared by EGO and regular optimization. All keys are required. Span, Chord (section tip chords), and Wing_Root_Chord (root chord of the whole wing) are multipliers of the baseline value, e.g. [0.5, 1.5] is +-50%; all other keys are absolute values. Wing_Root_Chord defaults to be fixed with bounds [1.0, 1.0].
+- `ego_surrogate` (str, default: "KRG"): EGO surrogate model. Options: `KRG` (Kriging, default) and `KPLS` (Kriging with partial least squares).
+- `kpls_n_comp` (int, default: 5): number of PLS components for the EGO `KPLS` surrogate model.
 - `max_adj_iters` (int, default: 1000): maximum GMRES iterations used by the DAFoam adjoint linear solve.
 - `pc_fill_level` (int, default: 1): ILU fill level used by the DAFoam adjoint preconditioner.
 - `objective_reduction_pct_thresholds` (list[float], default: [5.0, 1.0]): [Pass, Warning] thresholds for objective reduction in percent.

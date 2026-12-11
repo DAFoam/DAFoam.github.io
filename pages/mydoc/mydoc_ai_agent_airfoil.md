@@ -36,6 +36,7 @@ The airfoil agent supports these skills:
 - `reynolds_number` (float, default: 5e6): reference Reynolds number (Re) for mesh generation. Used when altitude is null; otherwise calculated from altitude and Mach.
 - `altitude` (float, default: None): optional standard-atmosphere altitude in meters (0 to 20000). When set, Reynolds number is calculated automatically and overrides a supplied value.
 - `local_refine_box` (list[list[float]], default: None): optional two-corner local refinement box `[[x0, y0, z0], [x1, y1, z1]]`. Leave unset for no local refinement.
+- `blunt_te` (float, default: 0.01): trailing-edge round percentage expressed as an x/chord trim location. The default 0.01 means the trim starts at x = 0.01 from the trailing edge.
 
 </div>
 </div>
@@ -58,6 +59,12 @@ The airfoil agent supports these skills:
 - `altitude` (float, default: inherited from generate-cfd-mesh): standard-atmosphere altitude in meters inherited from the mesh; when set, Reynolds is calculated from altitude and Mach.
 - `y_plus` (float, default: inherited from generate-cfd-mesh): target near-wall y+ inherited from generate-cfd-mesh.
 - `n_cpu_cores` (int, default: 1): number of CPU cores (MPI ranks) to use.
+- `max_flow_iters` (int, default: 10000): maximum number of flow iterations written to the case controlDict endTime/writeInterval settings.
+- `cst_coeffs` (list[float], default: null): user-supplied CST coefficients, ordered as `[upper..., lower...]`. len(cst_coeffs) must be 2*profile_fit_coeff_count. Set this only to parameterize the airfoil with explicit numeric values (e.g., to reproduce an optimized shape from its CST coefficients); leave it null (default) to use the named profile in `airfoil_profile`.
+- `profile_fit_coeff_count` (int, default: 6): number of coefficients used to fit each airfoil surface. For example, `4` fits 4 coefficients for the upper surface and 4 for the lower surface.
+- `solver_name` (str, default: null): explicit solver override. Supported values are `DASimpleFoam` (incompressible), `DARhoSimpleFoam` (compressible), `DARhoJSTFoam` (steady compressible JST), `DARhoSimpleCFoam` (compressible/transonic), and `DAHisaFoam` (compressible/transonic/supersonic). Leave unset, `null`, or `none` to use the default Mach-based selection.
+- `turbulence_model` (str, default: "SpalartAllmaras"): OpenFOAM RANS turbulence model. Supported values are `SpalartAllmaras` (SA) and `kOmegaSST` (SST).
+- `initialize_from` (str, default: null): warm-start lever (off by default). Case name of a previously converged CFD run whose flow field initializes this run instead of a uniform freestream; leave unset (null) for a cold start. Use it to help a hard case converge (high AoA, or a fine low-y+ mesh). The referenced case must have finished before this run.
 
 </div>
 </div>
@@ -81,6 +88,12 @@ The airfoil agent supports these skills:
 - `y_plus` (float, default: inherited from generate-cfd-mesh): target near-wall y+ inherited from generate-cfd-mesh.
 - `initialize_from` (str, default: None): warm-start-CFD source case name. When set, the initial field is copied from `initialize_from` folder into this case's `0` folder.
 - `n_cpu_cores` (int, default: 1): number of CPU cores (MPI ranks) to use.
+- `cst_coeffs` (list[float], default: null): user-supplied CST coefficients, ordered as `[upper..., lower...]`. len(cst_coeffs) must be 2*profile_fit_coeff_count. Set this only to parameterize the airfoil with explicit numeric values (e.g., to reproduce an optimized shape from its CST coefficients); leave it null (default) to use the named profile in `airfoil_profile`.
+- `profile_fit_coeff_count` (int, default: 6): number of coefficients used to fit each airfoil surface. For example, `4` fits 4 coefficients for the upper surface and 4 for the lower surface.
+- `solver_name` (str, default: null): explicit solver override. Supported values are `DASimpleFoam` (incompressible), `DARhoSimpleFoam` (compressible), `DARhoSimpleCFoam` (compressible/transonic), and `DAHisaFoam` (compressible/transonic/supersonic). Leave unset, `null`, or `none` to use the default Mach-based selection.
+- `turbulence_model` (str, default: "SpalartAllmaras"): OpenFOAM RANS turbulence model. Supported values are `SpalartAllmaras` (SA) and `kOmegaSST` (SST).
+- `max_cfl` (float, default: 1.0): maximum CFL number for auto time stepping in URANS runs; written to controlDict maxCo.
+- `n_saves` (int, default: 5): number of saved fields per flow-through time for URANS runs; writeInterval is set to rounded endTime divided by this value.
 
 </div>
 </div>
@@ -101,7 +114,7 @@ The airfoil agent supports these skills:
 - `reynolds_number` (float, default: inherited from generate-cfd-mesh): freestream Reynolds number inherited from the mesh unless altitude is set; altitude overrides it.
 - `altitude` (float, default: inherited from generate-cfd-mesh): standard-atmosphere altitude in meters inherited from the mesh; when set, Reynolds is calculated from altitude and Mach.
 - `y_plus` (float, default: inherited from generate-cfd-mesh): target near-wall y+ inherited from generate-cfd-mesh.
-- `optimizer` (str, default: "Uno"): optimization algorithm to use. Options are Uno (default), SLSQP, SNOPT, and EGO. The number of CST coefficients per airfoil surface is set by the advanced parameter `profile_fit_coeff_count` (default 6).
+- `optimizer` (str, default: "Uno"): optimization algorithm to use. Options are Uno (default), SLSQP, SNOPT, and EGO.
 - `lift_constraint` (list[float], default: [0.5]): target lower-bound lift coefficient constraint. Supply more than one entry for multipoint optimization. len(lift_constraint) must equal len(multipoint_weight).
 - `multipoint_weight` (list[float], default: [1.0]): weight array for multipoint optimization; weights must sum to 1.0. len(lift_constraint) must equal len(multipoint_weight). For example, lift targets [0.5, 0.4] use weights [0.6, 0.4].
 - `max_opt_iters` (int, default: 20): maximum number of optimization iterations.
@@ -111,6 +124,15 @@ The airfoil agent supports these skills:
 - `volume_constraint` (float, default: 1.0): lower bound on airfoil volume constraint; normalized wrt the baseline volume (1.0). Set to a negative value to disable it.
 - `camber_curvature_constraint` (int, default: 0): camber-line smoothness constraint that prevents wavy optimized airfoil shapes. 1 to enable, 0 to disable (default).
 - `n_cpu_cores` (int, default: 1): number of CPU cores (MPI ranks) to use.
+- `max_flow_iters` (int, default: 10000): maximum number of flow iterations written to the case controlDict endTime/writeInterval settings.
+- `cst_coeffs` (list[float], default: null): user-supplied CST coefficients, ordered as `[upper..., lower...]`. len(cst_coeffs) must be 2*profile_fit_coeff_count. Set this only to parameterize the airfoil with explicit numeric values (e.g., to reproduce an optimized shape from its CST coefficients); leave it null (default) to use the named profile in `airfoil_profile`.
+- `profile_fit_coeff_count` (int, default: 6): number of coefficients used to fit each airfoil surface. For example, `4` fits 4 coefficients for the upper surface and 4 for the lower surface.
+- `solver_name` (str, default: null): explicit solver override. Supported values are `DASimpleFoam` (incompressible), `DARhoSimpleFoam` (compressible), `DARhoJSTFoam` (steady compressible JST), `DARhoSimpleCFoam` (compressible/transonic), and `DAHisaFoam` (compressible/transonic/supersonic). Leave unset, `null`, or `none` to use the default Mach-based selection.
+- `turbulence_model` (str, default: "SpalartAllmaras"): OpenFOAM RANS turbulence model. Supported values are `SpalartAllmaras` (SA) and `kOmegaSST` (SST).
+- `n_multi_start` (int, default: 50): number of multi-start points for the EGO internal EI optimization.
+- `ego_tol` (float, default: 0.001): objective variation tolerance for the EGO optimization.
+- `ego_cstr_tol` (float, default: 0.001): constraint tolerance used by EGO and its lift-trim searches.
+- `dv_bounds` (dict[str, list[float]], default: {"CSTCoeffs": [-0.5, 0.5], "AoA": [0.0, 10.0]}): design-variable lower/upper bounds shared by EGO and regular optimization. All keys are required.
 
 </div>
 </div>
@@ -127,7 +149,6 @@ The airfoil agent supports these skills:
 <div id="airfoilGenerateCfdMeshAdvanced" class="panel-collapse collapse">
 <div class="panel-body">
 
-- `blunt_te` (float, default: 0.01): trailing-edge round percentage expressed as an x/chord trim location. The default 0.01 means the trim starts at x = 0.01 from the trailing edge.
 - `d0` (float, default: -1.0): first-layer height in meters. Use a negative value to let the wrapper estimate it from `y_plus`, `mach_number`, and `reynolds_number`.
 - `diffusion_sweeps` (int, default: 20): number of smoothing sweeps per layer for diffusion extrusion.
 - `neighbor_rings` (int, default: 5): neighbor-ring depth used by the diffusion extrusion smoother.
@@ -151,19 +172,13 @@ The airfoil agent supports these skills:
 
 - `cp_plot_bounds` (list[float], default: [-2.0, 2.0]): [Lower, upper] bounds of the Cp axis and colorbar shared by the pressure-profile and Cp flow-field plots.
 - `plot_tail_fraction` (float, default: 1.0): fraction of the CD/CL/CM history to plot from the end. 1.0 plots the full history; 0.2 plots the final 20 percent.
-- `cst_coeffs` (list[float], default: null): user-supplied CST coefficients, ordered as `[upper..., lower...]`. len(cst_coeffs) must be 2*profile_fit_coeff_count. Set this only to parameterize the airfoil with explicit numeric values (e.g., to reproduce an optimized shape from its CST coefficients); leave it null (default) to use the named profile in `airfoil_profile`.
-- `max_flow_iters` (int, default: 10000): maximum number of flow iterations written to the case controlDict endTime/writeInterval settings.
 - `primal_func_slope_tol` (float, default: 1e-6): DAFoam primal function slope tolerance passed to script_run_dafoam.py.
 - `primal_func_std_tol` (float, default: 0.04): DAFoam primal function standard deviation tolerance passed to script_run_dafoam.py.
-- `profile_fit_coeff_count` (int, default: 6): number of coefficients used to fit each airfoil surface. For example, `4` fits 4 coefficients for the upper surface and 4 for the lower surface.
-- `solver_name` (str, default: null): explicit solver override. Supported values are `DASimpleFoam` (incompressible), `DARhoSimpleFoam` (compressible), `DARhoSimpleCFoam` (compressible/transonic), and `DAHisaFoam` (compressible/transonic/supersonic). Leave unset, `null`, or `none` to use the default Mach-based selection.
 - `transonic_mach_boundary` (float, default: 0.4): transonic Mach split used by the default solver selection when `solver_name` is not set.
-- `turbulence_model` (str, default: "SpalartAllmaras"): OpenFOAM RANS turbulence model. Supported values are `SpalartAllmaras` (SA) and `kOmegaSST` (SST).
 - `u_plot_bounds` (list[float], default: [-1.0, 1.0]): [Lower, upper] bounds of the normalized velocity colorbar for the U flow-field plot.
 - `use_wall_functions` (str, default: "auto"): wall-function selection. Use `auto` to choose from mesh settings, `1` to force enable, or `0` to force disable. In auto mode, explicit positive `d0` disables wall functions; otherwise y_plus >= 5 enables them.
 - `force_std_thresholds` (list[float], default: [0.0001, 0.05]): [Pass, Warning] thresholds for raw force-coefficient standard deviation.
 - `residual_drop_orders_thresholds` (list[float], default: [6.0, 3.0]): [Pass, Warning] thresholds for minimum residual drop in log10 orders.
-- `initialize_from` (str, default: null): warm-start lever (off by default). Case name of a previously converged CFD run whose flow field initializes this run instead of a uniform freestream; leave unset (null) for a cold start. Use it to help a hard case converge (high AoA, or a fine low-y+ mesh). The referenced case must have finished before this run.
 
 </div>
 </div>
@@ -180,15 +195,9 @@ The airfoil agent supports these skills:
 
 - `cp_plot_bounds` (list[float], default: [-2.0, 2.0]): [Lower, upper] bounds of the Cp axis and colorbar shared by the pressure-profile and Cp flow-field plots.
 - `plot_tail_fraction` (float, default: 1.0): fraction of the CD/CL/CM history to plot from the end. 1.0 plots the full history; 0.2 plots the final 20 percent.
-- `cst_coeffs` (list[float], default: null): user-supplied CST coefficients, ordered as `[upper..., lower...]`. len(cst_coeffs) must be 2*profile_fit_coeff_count. Set this only to parameterize the airfoil with explicit numeric values (e.g., to reproduce an optimized shape from its CST coefficients); leave it null (default) to use the named profile in `airfoil_profile`.
-- `profile_fit_coeff_count` (int, default: 6): number of coefficients used to fit each airfoil surface. For example, `4` fits 4 coefficients for the upper surface and 4 for the lower surface.
-- `solver_name` (str, default: null): explicit solver override. Supported values are `DASimpleFoam` (incompressible), `DARhoSimpleFoam` (compressible), `DARhoSimpleCFoam` (compressible/transonic), and `DAHisaFoam` (compressible/transonic/supersonic). Leave unset, `null`, or `none` to use the default Mach-based selection.
 - `transonic_mach_boundary` (float, default: 0.4): transonic Mach split used by the default solver selection when `solver_name` is not set.
-- `turbulence_model` (str, default: "SpalartAllmaras"): OpenFOAM RANS turbulence model. Supported values are `SpalartAllmaras` (SA) and `kOmegaSST` (SST).
 - `u_plot_bounds` (list[float], default: [-1.0, 1.0]): [Lower, upper] bounds of the normalized velocity colorbar for the U flow-field plot.
 - `use_wall_functions` (str, default: "auto"): wall-function selection. Use `auto` to choose from mesh settings, `1` to force enable, or `0` to force disable. In auto mode, explicit positive `d0` disables wall functions; otherwise y_plus >= 5 enables them.
-- `max_cfl` (float, default: 1.0): maximum CFL number for auto time stepping in URANS runs; written to controlDict maxCo.
-- `n_saves` (int, default: 5): number of saved fields per flow-through time for URANS runs; writeInterval is set to rounded endTime divided by this value.
 - `force_slope_thresholds` (list[float], default: [1e-5, 0.001]): [Pass, Warning] thresholds for the absolute raw force-coefficient tail slope used by unsteady convergence review.
 
 </div>
@@ -206,27 +215,20 @@ The airfoil agent supports these skills:
 
 - `adjoint_residual_drop_orders_thresholds` (list[float], default: [5.0, 3.0]): [Pass, Warning] thresholds for minimum adjoint residual drop in log10 orders.
 - `cp_plot_bounds` (list[float], default: [-2.0, 2.0]): [Lower, upper] bounds of the Cp axis and colorbar shared by the pressure-profile and Cp flow-field plots.
-- `cst_coeffs` (list[float], default: null): user-supplied CST coefficients, ordered as `[upper..., lower...]`. len(cst_coeffs) must be 2*profile_fit_coeff_count. Set this only to parameterize the airfoil with explicit numeric values (e.g., to reproduce an optimized shape from its CST coefficients); leave it null (default) to use the named profile in `airfoil_profile`.
 - `final_feasibility_thresholds` (list[float], default: [0.0001, 0.01]): [Pass, Warning] thresholds for final feasibility.
 - `flow_residual_drop_orders_thresholds` (list[float], default: [6.0, 3.0]): [Pass, Warning] thresholds for minimum flow residual drop in log10 orders.
 - `max_adj_iters` (int, default: 1000): maximum GMRES iterations used by the DAFoam adjoint linear solve.
-- `max_flow_iters` (int, default: 10000): maximum number of flow iterations written to the case controlDict endTime/writeInterval settings.
 - `objective_reduction_pct_thresholds` (list[float], default: [5.0, 1.0]): [Pass, Warning] thresholds for objective reduction in percent.
 - `pc_fill_level` (int, default: 1): ILU fill level used by the DAFoam adjoint preconditioner.
 - `primal_func_slope_tol` (float, default: 1e-6): DAFoam primal function slope tolerance passed to script_run_dafoam.py.
 - `primal_func_std_tol` (float, default: 0.04): DAFoam primal function standard deviation tolerance passed to script_run_dafoam.py.
-- `profile_fit_coeff_count` (int, default: 6): number of coefficients used to fit each airfoil surface. For example, `4` fits 4 coefficients for the upper surface and 4 for the lower surface.
-- `solver_name` (str, default: null): explicit solver override. Supported values are `DASimpleFoam` (incompressible), `DARhoSimpleFoam` (compressible), `DARhoSimpleCFoam` (compressible/transonic), and `DAHisaFoam` (compressible/transonic/supersonic). Leave unset, `null`, or `none` to use the default Mach-based selection.
 - `transonic_mach_boundary` (float, default: 0.4): transonic Mach split used by the default solver selection when `solver_name` is not set.
-- `turbulence_model` (str, default: "SpalartAllmaras"): OpenFOAM RANS turbulence model. Supported values are `SpalartAllmaras` (SA) and `kOmegaSST` (SST).
 - `u_plot_bounds` (list[float], default: [-1.0, 1.0]): [Lower, upper] bounds of the normalized velocity colorbar for the U flow-field plot.
 - `use_wall_functions` (str, default: "auto"): wall-function selection. Use `auto` to choose from mesh settings, `1` to force enable, or `0` to force disable. In auto mode, explicit positive `d0` disables wall functions; otherwise y_plus >= 5 enables them.
-- `n_multi_start` (int, default: 20): number of multi-start points for the EGO internal EI optimization.
 - `ei_tol` (float, default: 0.0001): EGO internal expected improvement (EI) optimization tolerance.
 - `ego_seed` (int, default: 0): random seed used by the EGO optimizer DOE and infill sampling.
-- `ego_tol` (float, default: 0.001): objective variation tolerance for the EGO optimization.
-- `ego_cstr_tol` (float, default: 0.001): constraint tolerance used by EGO and its lift-trim searches.
-- `dv_bounds` (dict[str, list[float]], default: {"CSTCoeffs": [-0.5, 0.5], "AoA": [0.0, 10.0]}): design-variable lower/upper bounds shared by EGO and regular optimization. All keys are required.
+- `ego_surrogate` (str, default: "KRG"): EGO surrogate model. Options: `KRG` (Kriging, default) and `KPLS` (Kriging with partial least squares).
+- `kpls_n_comp` (int, default: 5): number of PLS components for the EGO `KPLS` surrogate model.
 
 </div>
 </div>
