@@ -57,7 +57,13 @@ The framework records workflow and runtime context in the working directory. Thi
 - `agent_state.json`: persisted bindings (inputs and case directories) so sessions can resume after MCP server restarts.
 - `bash_*.sh`: the agent generates a `bash_*.sh` script for each `run` and `analyze` phase, e.g., `bash_generate-cfd-mesh_run_001.sh`. A user can easily reproduce the exact workflow the agent executed by running these bash scripts in sequence.
 
-### Reference
+## What Agents Can and Can Not Do
+
+**What the agents can do:** The agents are good at running simulations for a given design and at optimizing a design. They take over the tedious setup of complex CFD, CAD, and FEA workflows, such as meshing, solver settings, and post-processing. Each agent can ONLY DO what its skills support. Please carefully read the skills and inputs on the [airfoil](ai-agent-airfoil.html), [wing](ai-agent-wing.html), and [aircraft](ai-agent-aircraft.html) agent pages to see what each agent supports.
+
+**What the agents can not do:** The agents can not do anything outside their skills and inputs, e.g., a turbulence model or design variable that is not listed. They do not make engineering judgments for you, such as mesh sensitivity, convergence, and experimental validation, so users still need a good knowledge of CFD, FEA, and optimization. They also do not work for open-ended requests such as `Design a high-performance aircraft for me`.
+
+## Reference
 
 Ping He, Lean Fang, Jiawei Chen, Seth Zoppelt, and Christian Psenica. "Trustworthy Agentic AI for High-fidelity Multidisciplinary Design Optimization of Aircraft.", [SSRN Preprint](http://dx.doi.org/10.2139/ssrn.7745818). 2026. 
 
